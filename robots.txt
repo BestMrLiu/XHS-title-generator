@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://aiteamwebsitedemo.pages.dev/Dhdxs/title-generator/sitemap.xml
