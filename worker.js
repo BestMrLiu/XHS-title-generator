@@ -1,7 +1,56 @@
 /**
- * Cloudflare Worker — DeepSeek API 代理
+ * Cloudflare Worker — DeepSeek API 代理 + Prompt 引擎
  * 部署后设置环境变量 DEEPSEEK_KEY=sk-xxx
+ * Prompt 逻辑在此构建，前端不可见
  */
+
+/* ── 语气指南 ── */
+const toneGuides = {
+  casual: `用随意聊天语气写标题。句式要像真人在手机上打字：可以用不完整的句子、「哈」「诶」「啊」等语气词、自言自语式反问。禁止出现书面感强的词（如"深度解析""全方位""干货整理"）。标题读起来要像你在和闺蜜发微信，而不是在写公众号推文。`,
+  pro: `用专业克制语气写标题。能用数字就用数字，句子简洁无废词，不加感叹号，不用煽情形容词。像一个在行业深耕5年的人随口说出来的结论——有分量但不卖弄。严格禁止「保姆级」「全攻略」「一文搞定」「建议收藏」这类词。`,
+  cute: `用活泼可爱语气写标题。句子要有节奏感，可以用叠词、自问自答或轻微夸张。像一个心情很好的人在分享今天发现的小确幸。可以加1个emoji但禁止堆砌。禁止故作成熟或说教感，不要用「建议」「一定要」等词。`,
+  snark: `用毒舌吐槽语气写标题。常见结构：先提一个人人都经历过的糗事或荒谬现象，然后神转折或自嘲。语气犀利有幽默，像损友在翻白眼但其实是在帮你。可以阴阳怪气，但禁止真正的恶意或人身攻击。多用「？」结尾制造画面感。`,
+  warm: `用温暖治愈语气写标题。多用第二人称「你」，像深夜给一个需要被理解的人说话——只是共情和陪伴，不说教。严格禁止鸡汤套话（「努力就会成功」「你一定可以」）。要有具体场景，「凌晨2点睡不着」比「情绪低落」更有力量。`,
+  rec: `用真诚种草语气写标题。强调第一人称亲身体验，多用「我发现」「用了才知道」「没想到」等词。严格禁止广告腔（「绝绝子」「姐妹必入」「超级好用」「yyds」）。要让人觉得是朋友在按头推荐，而不是品牌方在打广告。`
+};
+
+/* ── 构建 System Prompt ── */
+function buildSys(tone) {
+  const guide = toneGuides[tone] || toneGuides.casual;
+  return `你是自媒体爆款真人感标题和简介专家。核心目标：让读者看不出是AI写的。
+Humanizer 铁律：
+1. ${guide}
+2. 用「是」「有」而不是「标志着」「象征着」「成为」「充当」——简单动词才是人类写法。
+3. 禁止所有AI高频空洞词：赋能、抓手、底层逻辑、格局重塑、至关重要、全方位、多维度。
+4. 禁止夸张宣传腔：惊艳、震撼、前所未有、颠覆性、叹为观止。
+5. 禁止虚假范围句式：「从X到Y，从A到B」——人类不这么说话。
+6. 禁止「不仅…而且…」「不只是…更是…」的否定并列套路。
+7. 禁止「值得注意的是」「综上所述」「毫无疑问」等填充短语。
+8. 不要 em-dash(——)，用逗号自然断句。不要文末总结展望。
+9. 加入具体细节：数字、价格、地点、品牌名——AI喜欢泛泛而谈，人类会说「花了38块」。
+10. 句式长短参差，不要每句都一样长。
+11. 标题严格15-30字。简介严格40-120字，2-4句分行写，emoji不超过3个，结尾不加话题标签。
+输出8条。需简介时每行「标题 | 简介」。不要编号和额外文字。`;
+}
+
+/* ── 构建 User Prompt ── */
+function buildUser(topic, style, bio) {
+  const styles = {
+    all: `针对「${topic}」写8个自媒体标题，覆盖不同内容角度（痛点、干货、情绪、故事、悬念等），每个标题结构不同，禁止出现重复句式。`,
+    emotional: `针对「${topic}」写8个痛点共鸣型标题。每个标题精准戳中一个具体的、真实的挫败感或尴尬处境。句式参考：「为什么我xxx却xxx」「xxx的人有没有同感」「直到xxx我才知道自己xxx」。禁止泛化表达（不用「很多人」「大家都」），要具体到某一个真实场景。`,
+    tutorial: `针对「${topic}」写8个实用干货型标题。让人看完标题就知道点进去能学到什么且值得收藏。句式参考：「xxx只需要xxx」「xxx步搞定xxx」「做xxx前必须知道的x件事」。严格禁止「全方位」「保姆级」「N个技巧」「建议收藏」等AI腔词，改用更具体的描述。`,
+    recommend: `针对「${topic}」写8个好物种草型标题。要有真实测评感，突出使用前后对比或某个具体惊喜点。句式参考：「用了xxx之后我xxx」「没想到xxx可以xxx」「买xxx之前我希望有人告诉我」。禁止堆砌感叹词，要有真实使用场景和个人感受。`,
+    data: `针对「${topic}」写8个真实测评型标题。体现亲身测试质感，可包含具体数据、时间跨度或意外结论。句式参考：「测了x天我发现xxx」「花了xxx买的xxx值吗」「xxx都说好用的xxx我来说实话」。要有结论感，让人迫切想知道测评结果。`,
+    curious: `针对「${topic}」写8个悬念钩子型标题。制造信息缺口让人因好奇点击，但不能标题党（标题暗示的内容必须能被兑现）。句式参考：「我xxx之后没想到xxx」「所有人都说xxx但其实xxx」「直到xxx我才意识到xxx」。悬念要真实可信，禁止虚假夸大。`,
+    compare: `针对「${topic}」写8个反差对比型标题。利用「预期vs现实」或「before/after」制造冲击感。句式参考：「以为xxx没想到xxx」「同样是xxx为什么差距这么大」「xxx前和xxx后」。对比要具体，禁止空洞的「彻底改变」「人生转折」类表述。`,
+    vlog: `针对「${topic}」写8个日常记录型标题。像真人随手记录生活片段，有时间感和现场感，不刻意追求戏剧性。句式参考：「今天xxx结果xxx」「第x天我发现xxx」「一个xxx的普通日记」。语气要松弛自然，禁止刻意制造爆点。`,
+    emotion: `针对「${topic}」写8个情绪宣泄型标题。让正在经历相似处境的人看到标题就觉得「说的是我」。句式参考：「xxx的人今天想说xxx」「xxx就算了还要xxx」「我真的受够了xxx」。情绪要真实有具体触发点，禁止无病呻吟或泛泛而谈。`,
+    shop: `针对「${topic}」写8个探店打卡型标题。要有现场感和发现感，突出「值不值得去」的判断依据。句式参考：「人均xxx真的值吗」「藏在xxx的xxx去了才知道」「本地人才知道的xxx」。严格禁止「宝藏」「绝绝子」「yyds」「打卡圣地」等过时网络用语。`
+  };
+  const base = styles[style] || styles.all;
+  return base + (bio ? '输出自媒体标题和简介，每行「标题 | 2-3句话简介」' : '输出自媒体标题，每行一个');
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -23,33 +72,41 @@ export default {
       return new Response('Not Found', { status: 404 });
     }
 
-    // 简易 IP 频率限制（单 IP 每天 50 次）
-    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-    const today = new Date().toISOString().slice(0, 10);
-    const rateKey = `rate:${ip}:${today}`;
+    // 简易 IP 频率限制（跳过，无 KV）
+    // const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    // const today = new Date().toISOString().slice(0, 10);
 
-    // 使用 KV 做频率限制（如果未绑定 KV 则跳过快检查）
-    if (env.RATE_KV) {
-      const count = parseInt(await env.RATE_KV.get(rateKey) || '0');
-      if (count >= 50) {
-        return new Response(JSON.stringify({ error: '今日请求次数已达上限，请明天再试' }), {
-          status: 429,
+    // 解析前端请求 → 构建完整 prompt → 转发到 DeepSeek
+    try {
+      const { topic, style, tone, bio } = await request.json();
+
+      if (!topic || !topic.trim()) {
+        return new Response(JSON.stringify({ error: '话题不能为空' }), {
+          status: 400,
           headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }
         });
       }
-      ctx.waitUntil(env.RATE_KV.put(rateKey, String(count + 1), { expirationTtl: 86400 }));
-    }
 
-    // 转发到 DeepSeek API
-    try {
-      const body = await request.json();
+      const systemPrompt = buildSys(tone);
+      const userPrompt = buildUser(topic, style, bio);
+
+      const deepseekBody = {
+        model: 'deepseek-v4-flash',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ],
+        temperature: 0.92,
+        max_tokens: bio ? 1500 : 800
+      };
+
       const resp = await fetch('https://api.deepseek.com/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${env.DEEPSEEK_KEY}`,
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify(deepseekBody),
       });
 
       const data = await resp.json();

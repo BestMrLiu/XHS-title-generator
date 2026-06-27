@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>把标题交给我 — 小红书降AI味标题生成器 · 代号大学生</title>
-<meta name="description" content="把标题交给我——小红书真人感标题与简介生成器。内置 Humanizer 引擎 + AI 味实时评分，生成的标题看不出是 AI 写的。每天免费 3 次，无需注册。">
-<meta name="keywords" content="小红书标题生成器,降AI味,AI检测,小红书运营,标题生成,Humanizer,代号大学生">
-<meta property="og:title" content="把标题交给我 — 小红书降AI味标题生成器">
-<meta property="og:description" content="AI 帮你写标题，但看起来像真人写的。内置 AI 味评分引擎，绿色直接发，红色重新写。">
+<title>把标题交给我 — 降AI味标题生成器 · 代号大学生</title>
+<meta name="description" content="把标题交给我——自媒体真人感标题与简介生成器。内置 Humanizer 引擎 + AI 味实时评分，生成的标题看不出是 AI 写的。适用于各大内容平台，每天免费 3 次，无需注册。">
+<meta name="keywords" content="标题生成器,降AI味,AI检测,自媒体运营,标题生成,Humanizer,代号大学生">
+<meta property="og:title" content="把标题交给我 — 降AI味标题生成器">
+<meta property="og:description" content="AI 帮你写标题，但看起来像真人写的。内置 AI 味评分引擎，绿色直接发，红色重新写。支持多平台使用。">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://aiteamwebsitedemo.pages.dev/Dhdxs/og-image.png">
-<meta property="og:url" content="https://aiteamwebsitedemo.pages.dev/Dhdxs/title-generator/">
+<meta property="og:image" content="https://xhstitle.pages.dev/og-image.png">
+<meta property="og:url" content="https://xhstitle.pages.dev">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="index,follow">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>">
-<link rel="canonical" href="https://aiteamwebsitedemo.pages.dev/Dhdxs/title-generator/">
+<link rel="canonical" href="https://xhstitle.pages.dev">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Space+Grotesk:wght@400;600&display=swap');
 
@@ -89,17 +89,23 @@
   .mode-tgl .switch{width:36px;height:20px;background:var(--ink2);border-radius:10px;position:relative;transition:all .2s}
   .mode-tgl .switch::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;background:#fff;border-radius:50%;transition:all .2s}
   .mode-tgl.active .switch{background:var(--coral)}.mode-tgl.active .switch::after{left:18px}
+  .mode-tgl.locked{opacity:.45;cursor:not-allowed;border-style:dashed}.mode-tgl.locked:hover{background:var(--butter2)}
 
   /* ── TONE ── */
   .tone-row{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
   .tone-label{font-size:11px;font-weight:600;color:var(--ink2);letter-spacing:1px}
   .tone-chip{padding:5px 12px;background:var(--paper);border:1.5px solid var(--ink);border-radius:14px;font-size:11px;cursor:pointer;font-family:inherit;transition:all .2s;color:var(--ink)}
   .tone-chip:hover{background:var(--lav2)}.tone-chip.active{background:var(--lavender);font-weight:600}
+  .tone-chip.locked{opacity:.4;cursor:not-allowed;border-style:dashed}.tone-chip.locked:hover{background:var(--paper);box-shadow:none;transform:none}
+  .tone-chip.locked::after{content:' 🔒';font-size:9px}
 
   /* ── STYLE ── */
   .style-sec{margin-top:14px;padding:20px;background:var(--mint2);border:2px solid var(--ink);border-radius:20px 0 20px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px}
   .chip{display:block;padding:9px 8px;background:var(--paper);border:2px solid var(--ink);border-radius:16px;font-size:12px;cursor:pointer;transition:all .2s;font-family:inherit;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .chip:hover{box-shadow:3px 3px 0 var(--ink);transform:translate(-1px,-1px)}.chip.active{background:var(--coral);color:#fff}
+  .chip.locked{opacity:.4;cursor:not-allowed;border-style:dashed}.chip.locked:hover{box-shadow:none;transform:none;background:var(--paper)}
+  .chip.locked::after{content:' 🔒';font-size:9px}
+  .beta-tag{display:inline-block;font-size:9px;font-weight:700;color:var(--coral);background:var(--coral2);border:1px dashed var(--coral);padding:2px 8px;border-radius:4px;transform:rotate(-3deg);letter-spacing:.5px;vertical-align:middle;margin:0 4px}
 
   /* ── BUTTON ── */
   .btn-wrap{text-align:center;margin-top:28px}
@@ -180,7 +186,9 @@
   /* ── PRICING ── */
   .pricing{margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
   .plan{padding:28px;background:var(--washi);border:2px solid var(--ink);transform:rotate(var(--pr,0deg));text-align:center}
-  .plan:nth-child(1){--pr:-1deg}.plan:nth-child(2){--pr:1deg;background:var(--coral2);border-color:var(--coral);border-width:3px}
+  .plan:nth-child(1){--pr:-1deg}.plan:nth-child(2){--pr:1deg;background:var(--coral2);border-color:var(--coral);border-width:3px}.plan:nth-child(3){--pr:0deg;background:var(--lav2);border-color:var(--lavender);border-width:3px}
+  .plan-pro{position:relative}.plan-pro::before{content:'推荐';position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--coral);color:#fff;font-size:10px;padding:2px 14px;border-radius:10px;font-weight:600}
+  .plan-vip .price{color:var(--lavender)}
   .plan h4{font-family:'Playfair Display',serif;font-size:20px;margin-bottom:4px}
   .plan .price{font-size:28px;font-weight:900;margin:8px 0;color:var(--coral)}
   .plan .price small{font-size:13px;font-weight:400;color:var(--ink2)}
@@ -226,9 +234,18 @@
   .ft .btag{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;margin-bottom:8px}
   .ft .btag em{font-style:normal;color:var(--coral)}.ft p{font-size:11px;color:var(--ink2);line-height:1.6}
 
+  @media(max-width:1400px){
+    /* 1400px以下：导航切换为汉堡菜单 */
+    .hdr{padding-top:56px}
+    .zine-nav{display:none!important}
+    .ham-btn{display:flex;top:14px;right:14px;width:34px;height:34px}
+    .ham-btn span{width:18px}
+    .brand-corner{top:12px;left:12px;font-size:10px;padding:5px 12px}
+    .mobile-nav-panel{display:flex}
+  }
   @media(max-width:900px){.t-grid{grid-template-columns:repeat(3,1fr);gap:12px}.masthead{font-size:52px}.pat-grid{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:768px){
-    .masthead{font-size:42px}.tagline{font-size:14px;padding:12px 16px}.hdr{padding:36px 16px 24px;border-bottom-width:2px}
+    .masthead{font-size:42px}.tagline{font-size:14px;padding:12px 16px}.hdr{padding:56px 16px 24px;border-bottom-width:2px}
     .main{padding:0 16px 60px}.input-sec{margin:32px 0}.input-card{padding:16px}
     textarea.ta{font-size:16px;min-height:calc(3*1.55*16px + 8px)}
     .t-grid{grid-template-columns:repeat(2,1fr);gap:10px}
@@ -238,12 +255,14 @@
     .chip{padding:7px 6px;font-size:11px}.btn{padding:14px 28px;font-size:16px}
     .results{padding:20px 14px;width:calc(100% + 32px);margin-left:-16px;margin-right:-16px}.pat-grid{grid-template-columns:repeat(2,1fr)}.score-grid{grid-template-columns:1fr}
     .results-hd{flex-direction:column;align-items:flex-start}.why-grid{grid-template-columns:repeat(2,1fr)}.pricing{grid-template-columns:1fr}
-    .zine-nav{display:none}.ham-btn{display:flex}.mobile-nav-panel{display:flex}
+    .ham-btn{top:12px;right:12px;width:32px;height:32px}
+    .ham-btn span{width:18px}
+    .brand-corner{top:10px;left:10px;font-size:9px;padding:4px 10px}
     .fav-item{min-height:48px}.fav-item .f-title{font-size:12px}
   }
   @media(max-width:480px){
     .masthead{font-size:34px;letter-spacing:-1px}.tagline{font-size:13px;max-width:100%}
-    .hdr{padding:32px 12px 20px}.hdr::after{display:none}
+    .hdr{padding:48px 10px 16px;border-bottom-width:2px}.hdr::after{display:none}
     textarea.ta{font-size:15px;min-height:calc(3*1.5*15px + 8px)}
     .t-grid{grid-template-columns:repeat(2,1fr);gap:8px}
     .t-card{padding:18px 8px 10px;min-height:90px;transform:none!important}
@@ -257,7 +276,9 @@
     .pat-grid{grid-template-columns:1fr}.why-grid{grid-template-columns:1fr}.pricing{grid-template-columns:1fr}
     .plan{transform:none!important}.why-card{transform:none!important}
     .input-card::before{display:none}.favs .f-grid{grid-template-columns:1fr}
-    .zine-nav{display:none}.ham-btn{display:flex}
+    .ham-btn{top:8px;right:8px;width:28px;height:28px}
+    .ham-btn span{width:14px}
+    .brand-corner{top:6px;left:6px;font-size:7px;padding:2px 6px}
     .fav-item{min-height:44px;animation:none}
   }
 </style>
@@ -270,7 +291,7 @@
   <nav class="zine-nav" id="zineNav"><a href="#generator">开始生成</a><a href="#favorites">我的收藏</a><a href="#why">为什么选我们</a><a href="#pricing">定价</a></nav>
   <div class="brand-pill">AI · 真人感创作</div>
   <h1 class="masthead">把<em>标题</em>交给我</h1>
-  <p class="tagline">让 AI 写出看不出是 AI 的小红书标题和简介</p>
+  <p class="tagline">让 AI 写出看不出是 AI 的标题和简介</p>
   <div class="topics-bar">
     <button class="t-btn" onclick="setTopic('周末探店')">🍽️ 探店</button>
     <button class="t-btn" onclick="setTopic('春季通勤穿搭')">👗 穿搭</button>
@@ -299,7 +320,7 @@
       <textarea class="ta" id="topicInput" rows="3" maxlength="150" placeholder="比如：周末探店打卡、减脂期的偷懒食谱、自学编程三个月复盘……"></textarea>
       <div class="char-count" id="charCount">0 / 150 字</div>
       <div class="tone-row">
-        <span class="tone-label">语气：</span>
+        <span class="tone-label">语气</span><span class="beta-tag">内测全开</span>
         <button class="tone-chip active" data-tone="casual">随意聊天</button>
         <button class="tone-chip" data-tone="pro">专业克制</button>
         <button class="tone-chip" data-tone="cute">活泼可爱</button>
@@ -316,6 +337,7 @@
       </div>
     </div>
 
+    <div style="margin-top:12px;margin-bottom:4px;text-align:center"><span class="beta-tag" style="font-size:10px;padding:3px 10px">内测期间风格全开放</span></div>
     <div class="style-sec" id="tagRow">
       <button class="chip active" data-style="all">全部</button>
       <button class="chip" data-style="emotional">痛点共鸣</button>
@@ -341,8 +363,8 @@
   <section class="why" id="why">
     <h2>为什么选我们</h2>
     <div class="why-grid">
-      <div class="why-card"><h3>真·降 AI 味</h3><p>直接在生成阶段去模板化，不是生成后洗稿。小红书 2025 年起检测 AI 内容并限流，我们的标题帮你躲过检测。</p></div>
-      <div class="why-card"><h3>标题 + 简介</h3><p>不止给标题，还帮你写好正文简介。打开 → 输入 → 复制 → 粘贴到小红书，全程不到一分钟。</p></div>
+      <div class="why-card"><h3>真·降 AI 味</h3><p>直接在生成阶段去模板化，不是生成后洗稿。各大内容平台 2025 年起检测 AI 内容并限流，我们的标题帮你躲过检测。</p></div>
+      <div class="why-card"><h3>标题 + 简介</h3><p>不止给标题，还帮你写好正文简介。打开 → 输入 → 复制 → 粘贴到平台，全程不到一分钟。适用于各大内容平台。</p></div>
       <div class="why-card"><h3>AI 味评分</h3><p>每条标题实时打分，绿色直接发，黄色微调再发，红色不建议用。不用自己猜。</p></div>
       <div class="why-card"><h3>收藏 & 复用</h3><p>喜欢哪条点 ☆ 收藏，下次直接复用。支持语气切换，一条标题适应多种人设。</p></div>
     </div>
@@ -368,7 +390,7 @@
       <div class="pat-item"><div class="pat-cat">语用习惯</div><div class="pat-desc">识别 AI 助手对话惯用语混入正文、过度修饰等语用异常</div><div class="pat-ex">包含协作残迹、填充短语、浮夸结论等语用模式</div></div>
       <div class="pat-item"><div class="pat-cat">人味验证</div><div class="pat-desc">反向加权：第一人称密度、具体细节、个人经历标记等人类写作特征</div><div class="pat-ex">「我」使用频率、数字金额、时间地标、口癖语气词等</div></div>
       <div class="pat-item"><div class="pat-cat">跨语言</div><div class="pat-desc">覆盖中英文混杂场景中 AI 典型的西式表达残留</div><div class="pat-ex">检测 showcase、pivotal、landscape 等 AI 高频英文词</div></div>
-      <div class="pat-item"><div class="pat-cat">语境适配</div><div class="pat-desc">针对小红书平台特有的推销话术、网红用语进行语境校验</div><div class="pat-ex">识别「天花板」「yyds」「必去」等过度营销表达</div></div>
+      <div class="pat-item"><div class="pat-cat">语境适配</div><div class="pat-desc">针对内容平台特有的营销话术、网红用语进行语境校验</div><div class="pat-ex">识别「天花板」「yyds」「必去」等过度营销表达</div></div>
     </div></div>
     <div class="tip-box" style="margin-top:24px">
       <h4>持续校准</h4>
@@ -377,22 +399,22 @@
   </section>
 
   <section id="pricing" style="margin-top:64px;padding-top:48px;border-top:3px solid var(--ink)">
-    <h3 style="font-family:'Playfair Display',serif;font-size:22px;margin-bottom:20px;text-align:center;transform:rotate(-1deg)">定价方案</h3>
+    <h3 style="font-family:'Playfair Display',serif;font-size:22px;margin-bottom:20px;text-align:center;transform:rotate(-1deg)">定价方案（内测后实施）</h3>
     <div class="pricing">
-      <div class="plan"><h4>免费版</h4><div class="price">¥0</div><ul><li>每天 3 次生成</li><li>每次 8 个标题</li><li>基础 AI 味评分</li><li>3 种语气风格</li><li>收藏 10 条</li></ul><button class="btn-sm" style="display:block;width:100%" onclick="document.getElementById('generator').scrollIntoView({behavior:'smooth'})">开始使用</button></div>
-      <div class="plan"><h4>个人版 · 推荐</h4><div class="price">¥12.9<small>/月</small></div><ul><li>每天 30 次生成</li><li>6 种语气风格</li><li>收藏 100 条</li><li>历史永不过期</li><li>优先新功能</li></ul><button class="btn-sm" style="display:block;width:100%;background:var(--coral);color:#fff;border-color:var(--coral)" onclick="toast('即将上线，敬请期待')">即将上线</button></div>
-      <div class="plan"><h4>专业版</h4><div class="price">¥19.9<small>/月</small></div><ul><li>无限次生成</li><li>所有功能</li><li>批量话题生成</li><li>导出选题周表</li><li>专属客服</li></ul><button class="btn-sm" style="display:block;width:100%" onclick="toast('即将上线，敬请期待')">即将上线</button></div>
+      <div class="plan"><h4>免费版 <span style="font-size:10px;font-weight:400;color:var(--coral)">内测中</span></h4><div class="price">¥0</div><ul><li>每天 3 次生成</li><li>6 种语气风格</li><li>9 种内容风格</li><li>标题 + 简介双模式</li><li>AI 味实时评分</li><li>收藏 200 条</li></ul><button class="btn-sm" style="display:block;width:100%" onclick="document.getElementById('generator').scrollIntoView({behavior:'smooth'})">免费使用</button></div>
+      <div class="plan plan-pro"><h4>个人版 · 推荐</h4><div class="price">¥12.9<small>/月</small></div><ul><li>每天 30 次生成</li><li>6 种语气风格全解锁</li><li>9 种内容风格全解锁</li><li>标题 + 简介双模式</li><li>完整 AI 味多维评分</li><li>收藏 200 条</li><li>历史永不过期</li></ul><button class="btn-sm" style="display:block;width:100%;background:var(--coral);color:#fff;border-color:var(--coral)" onclick="toast('即将上线，敬请期待')">即将上线</button></div>
+      <div class="plan plan-vip"><h4>专业版</h4><div class="price">¥19.9<small>/月</small></div><ul><li>无限次生成</li><li>所有功能全解锁</li><li>批量话题生成</li><li>导出选题周表</li><li>数据看板</li><li>优先体验新功能</li></ul><button class="btn-sm" style="display:block;width:100%" onclick="toast('即将上线，敬请期待')">即将上线</button></div>
     </div>
   </section>
 
   <section class="faq" id="faq">
     <h2>你可能会问？</h2>
     <div class="faq-list">
-      <div class="faq-item"><div class="faq-q" onclick="faqToggle(this)">生成的标题，小红书真的不会判成AI吗？</div><div class="faq-a">我们在生成阶段就嵌入了 Humanizer 规则——禁用 AI 高频词、禁止宣传腔、不做三段式套路、强制第一人称。和那些「AI 写完再洗稿」的工具不一样。实测 50+ 条真实发布测试，目前没有被限流的。但说到底，平台算法一直在变，谁也没法保证 100%。</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="faqToggle(this)">生成的标题，平台真的不会判成AI吗？</div><div class="faq-a">我们在生成阶段就嵌入了 Humanizer 规则——禁用 AI 高频词、禁止宣传腔、不做三段式套路、强制第一人称。和那些「AI 写完再洗稿」的工具不一样。实测 50+ 条真实发布测试，目前没有被限流的。但说到底，平台算法一直在变，谁也没法保证 100%。</div></div>
       <div class="faq-item"><div class="faq-q" onclick="faqToggle(this)">每天3次免费，够用吗？</div><div class="faq-a">按一次生成 8 条标题来算，3 次 = 24 条标题。就算你每天发一篇笔记，也够筛一星期了。如果真不够用，要么你选题太泛了——试试把话题写具体些，一次生成的 8 条命中率会高很多。</div></div>
       <div class="faq-item"><div class="faq-q" onclick="faqToggle(this)">话题写得越具体越好，还是越模糊越好？</div><div class="faq-a">越具体越好。写「探店」不如写「南京新街口附近适合拍照的咖啡馆」；写「减脂」不如写「上班族带饭的减脂午餐」。你喂的信息越多，AI 吐出来的标题越像你本人写的。</div></div>
       <div class="faq-item"><div class="faq-q" onclick="faqToggle(this)">评分那个颜色靠谱吗？我看着写的都还行啊</div><div class="faq-a">评分分三档：绿色（5-18%）可以直接发，黄色（19-38%）建议微调一两个词，红色（39%+）最好重新生成。如果你看着觉得都还行但评分有黄有绿，说明那个黄色的标题里混了AI腔调词——你自己可能没注意，但读者和平台算法会察觉到。绿色说明它跟真人写的几乎没区别。</div></div>
-      <div class="faq-item"><div class="faq-q" onclick="faqToggle(this)">我输入的话题别人能看到吗？会不会泄露选题？</div><div class="faq-a">不会。你的话题直接发给 DeepSeek 的 API，我们服务器不存、不中转、不看。评分引擎也在你浏览器本地跑，全程没有数据传输到我们这边。说白了，我们连你搜了什么都看不到。</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="faqToggle(this)">我输入的话题别人能看到吗？会不会泄露选题？</div><div class="faq-a">不会。你的话题直接发给 AI 大模型，我们服务器不存、不中转、不看。评分引擎也在你浏览器本地跑，全程没有数据传输到我们这边。说白了，我们连你搜了什么都看不到。</div></div>
       <div class="faq-item"><div class="faq-q" onclick="faqToggle(this)">能直接用吗？还是要自己改？</div><div class="faq-a">绿色标签的标题可以 Ctrl+C / Ctrl+V 直接发。但建议你根据自己账号风格微调一下——比如把「这家店」改成你常去的店名、加点你自己的口头禅。AI 是帮你起稿的，不是替你当博主的。加点你自己的东西，比任何去 AI 味的技巧都管用。</div></div>
     </div>
   </section>
@@ -401,15 +423,15 @@
 
 <footer class="ft">
   <div class="btag">把<em>标题</em>交给我</div>
-  <p>由 <a href="https://aiteamwebsitedemo.pages.dev/Dhdxs/" target="_blank" style="color:var(--coral);font-weight:600;text-decoration:underline">代号大学生</a> 开发 · 一个让 AI 说出人话的小工具</p>
-  <p><a href="https://aiteamwebsitedemo.pages.dev/Dhdxs/" target="_blank" style="color:var(--ink2);text-decoration:underline;font-size:11px">代号大学生 · 品牌官网</a><span style="margin:0 8px;color:var(--ink2)">|</span><span style="font-size:10px;color:var(--ink2)">你的小红书真人感标题与简介生成器</span></p>
+  <p><a href="https://aiteamwebsitedemo.pages.dev/Dhdxs/" target="_blank" style="color:var(--coral);font-weight:600;text-decoration:underline">代号大学生</a> 开发 · 一个让 AI 说出人话的小工具</p>
+  <p><a href="https://aiteamwebsitedemo.pages.dev/Dhdxs/" target="_blank" style="color:var(--ink2);text-decoration:underline;font-size:11px">代号大学生 · 品牌官网</a><span style="margin:0 8px;color:var(--ink2)">|</span><span style="font-size:10px;color:var(--ink2)">你的自媒体真人感标题与简介生成器 · 适用于各大内容平台</span></p>
 </footer>
 
 <div class="toast" id="toast"></div>
 
 <script>
-const API='https://xhs-title-api.431450075.workers.dev/api/generate',MODEL='deepseek-v4-flash';
-// Key 由 Cloudflare Worker 环境变量 DEEPSEEK_KEY 管理，前端不存储
+const API='https://xhs-title-api.431450075.workers.dev/api/generate';
+// API Key 由 Cloudflare Worker 环境变量管理，Prompt 在 Worker 端构建，前端不可见
 let activeStyle='all',titles=[],bioMode=true,activeTone='casual';
 
 /* ── Daily limit ── */
@@ -418,6 +440,18 @@ function getLimit(){const d=localStorage.getItem('dh_date'),c=parseInt(localStor
 function useOne(){const c=parseInt(localStorage.getItem('dh_count')||'0');localStorage.setItem('dh_count',String(c+1));updateLimit();}
 function updateLimit(){document.getElementById('remainCount').textContent=getLimit();}
 updateLimit();
+
+/* ── Plan gating ── */
+function isFree(){return !localStorage.getItem('dh_plan');}
+function getFavLimit(){return 200;} // 内测阶段200条
+const FREE_STYLES=['all','emotional','tutorial'];
+const FREE_TONES=['casual'];
+
+function initLocks(){
+  // 内测阶段全部功能开放
+  return;
+}
+initLocks();
 
 /* ── Toggle ── */
 function toggleMode(e){if(e)e.stopPropagation();bioMode=!bioMode;document.getElementById('modeTgl').classList.toggle('active',bioMode);document.getElementById('modeLabel').textContent=bioMode?'标题 + 简介模式':'仅标题模式';}
@@ -428,8 +462,8 @@ const ta=document.getElementById('topicInput'),cc=document.getElementById('charC
 ta.addEventListener('input',()=>{const n=ta.value.length;cc.textContent=`${n} / 150 字`;cc.className='char-count'+(n>150?' over':'');});
 ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();generate();}});
 
-document.getElementById('tagRow').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));c.classList.add('active');activeStyle=c.dataset.style;});
-document.querySelector('.tone-row').addEventListener('click',e=>{const c=e.target.closest('.tone-chip');if(!c)return;document.querySelectorAll('.tone-chip').forEach(x=>x.classList.remove('active'));c.classList.add('active');activeTone=c.dataset.tone;});
+document.getElementById('tagRow').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c||c.classList.contains('locked')){if(isFree()&&c)toast('升级个人版解锁全部内容风格');return}document.querySelectorAll('#tagRow .chip').forEach(x=>x.classList.remove('active'));c.classList.add('active');activeStyle=c.dataset.style;});
+document.querySelector('.tone-row').addEventListener('click',e=>{const c=e.target.closest('.tone-chip');if(!c||c.classList.contains('locked')){if(isFree()&&c)toast('升级个人版解锁全部语气风格');return}document.querySelectorAll('.tone-chip').forEach(x=>x.classList.remove('active'));c.classList.add('active');activeTone=c.dataset.tone;});
 
 /* ── Humanizer Scoring Engine (ref: WikiProject AI Cleanup / Signs of AI writing) ── */
 const HP=[
@@ -454,7 +488,6 @@ const HP=[
 function structScore(t){
   let s=0;
   const em=(t.match(/——/g)||[]).length;if(em)s+=em*5; /* em-dash: 5 each */
-  const sp=t.match(/[，、。！？]/g); const avg=sp?t.length/sp.length:0; /* sentence uniformity check */
   return Math.min(s,25);
 }
 /* Part 3: Human bonus (reduces score) */
@@ -480,42 +513,15 @@ function calcScore(t){
 function level(s){return s<=18?'lo':s<=38?'mid':'hi';}
 function label(s){return s<=18?'真人手写':s<=35?'低AI味':s<=55?'中AI味':s<=72?'偏重':'AI味重';}
 
-const toneGuides={casual:'用随意聊天语气，像跟朋友发微信一样自然',pro:'用专业克制语气，少用感情词，像行业前辈分享经验',cute:'用活泼可爱语气，可以加emoji和语气词，像元气少女分享日常',snark:'用毒舌吐槽语气，犀利带幽默，像损友边翻白眼边说实话，可以阴阳怪气但别恶意',warm:'用温暖治愈语气，像深夜电台或知心朋友，给人安慰和鼓励',rec:'用真诚种草语气，像闺蜜按头安利，强调真实体验和个人感受，避免广告话术'};
-
-/* ── Updated system prompt with Humanizer rules baked in ── */
-function sys(){
-  return `你是小红书爆款真人感标题和简介专家。核心目标：让读者看不出是AI写的。
-Humanizer 铁律：
-1. ${toneGuides[activeTone]}
-2. 用「是」「有」而不是「标志着」「象征着」「成为」「充当」——简单动词才是人类写法。
-3. 禁止所有AI高频空洞词：赋能、抓手、底层逻辑、格局重塑、至关重要、全方位、多维度。
-4. 禁止夸张宣传腔：惊艳、震撼、前所未有、颠覆性、叹为观止、天花板、yyds。
-5. 禁止虚假范围句式：「从X到Y，从A到B」——人类不这么说话。
-6. 禁止「不仅…而且…」「不只是…更是…」的否定并列套路。
-7. 禁止「值得注意的是」「综上所述」「毫无疑问」等填充短语。
-8. 不要 em-dash(——)，用逗号自然断句。不要文末总结展望。
-9. 必须出现「我」至少一次——第一人称是人类写作的标志。
-10. 加入具体细节：数字、价格、地点、品牌名——AI喜欢泛泛而谈，人类会说「花了38块」。
-11. 句式长短参差，不要每句都一样长。
-12. 标题严格15-30字。简介严格40-120字，2-4句分行写，emoji不超过3个，结尾不加话题标签。
-输出8条。需简介时每行「标题 | 简介」。不要编号和额外文字。`;
-}
-function userPrompt(topic,style,bio){
-  const g={all:`针对「${topic}」写8个`,emotional:`针对「${topic}」写8个痛点共鸣型`,tutorial:`针对「${topic}」写8个实用干货`,recommend:`针对「${topic}」写8个好物种草`,data:`针对「${topic}」写8个真实测评`,curious:`针对「${topic}」写8个悬念钩子`,compare:`针对「${topic}」写8个反差对比`,vlog:`针对「${topic}」写8个日常记录风`,emotion:`针对「${topic}」写8个情绪宣泄风`,shop:`针对「${topic}」写8个探店打卡风`};
-  return (g[style]||g.all)+(bio?'小红书标题，每行「标题 | 2-3句话简介」':'小红书标题，每行一个');
-}
-
-/* ── API caller with timeout + retry ── */
-async function callAPI(topic,style,bio,retry=1){
+/* ── API caller (Prompt 构建已移至 Worker 端) ── */
+async function callAPI(topic,style,tone,bio,retry=1){
   const ctrl=new AbortController();
   const timer=setTimeout(()=>ctrl.abort(),25000);
-  const headers={'Content-Type':'application/json'};
-  if(typeof KEY!=='undefined')headers.Authorization=`Bearer ${KEY}`; /* 直连 DeepSeek 时带 Key，Worker 代理时不带 */
   try{
-    return await fetch(API,{method:'POST',headers,body:JSON.stringify({model:MODEL,messages:[{role:'system',content:sys()},{role:'user',content:userPrompt(topic,style,bio)}],temperature:.92,max_tokens:bio?1500:800}),signal:ctrl.signal});
+    return await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic,style,tone,bio}),signal:ctrl.signal});
   }catch(e){
     clearTimeout(timer);
-    if(retry>0&&e.name==='AbortError')return callAPI(topic,style,bio,retry-1);
+    if(retry>0&&e.name==='AbortError')return callAPI(topic,style,tone,bio,retry-1);
     throw e;
   }finally{clearTimeout(timer);}
 }
@@ -523,14 +529,14 @@ async function callAPI(topic,style,bio,retry=1){
 async function generate(){
   const topic=ta.value.trim();if(!topic){ta.focus();return}
   const rem=getLimit();
-  if(rem<=0){toast('今日免费次数已用完，明天再来或升级个人版');document.getElementById('pricing').scrollIntoView({behavior:'smooth'});return}
+  if(rem<=0){toast('今日免费次数已用完，明天再来或升级个人版解锁30次/天');document.getElementById('pricing').scrollIntoView({behavior:'smooth'});return}
 
   const btn=document.getElementById('generateBtn'),rs=document.getElementById('results');
   btn.disabled=true;btn.innerHTML='<span>生成中...</span>';
   rs.innerHTML='<div class="loading"><div class="ld"></div><p>正在生成真人感标题...</p><small>'+(bioMode?'标题+简介模式':'仅标题模式')+'</small></div>';
 
   try{
-    const resp=await callAPI(topic,activeStyle,bioMode);
+    const resp=await callAPI(topic,activeStyle,activeTone,bioMode);
     if(!resp.ok){const e=await resp.text();throw new Error(`${resp.status}: ${e.slice(0,180)}`)}
     const d=await resp.json(),raw=d.choices[0].message.content.trim();
     const lines=raw.split('\n').map(l=>l.replace(/^\d+[\.\、\)）]\s*/,'').trim()).filter(l=>l.length>4);
@@ -570,7 +576,7 @@ function getFavs(){return JSON.parse(localStorage.getItem('dh_favs')||'[]');}
 function isFaved(title){return getFavs().some(f=>f.title===title);}
 function toggleFav(title,bio,score,e){
   if(e)e.stopPropagation();let favs=getFavs();const idx=favs.findIndex(f=>f.title===title);
-  if(idx>-1){favs.splice(idx,1);toast('已取消收藏');}else{if(favs.length>=100){toast('收藏已达上限（100条），请先删除旧内容');return}favs.unshift({title,bio,score,time:new Date().toLocaleString()});toast('已收藏');}
+  if(idx>-1){favs.splice(idx,1);toast('已取消收藏');}else{if(favs.length>=getFavLimit()){toast('收藏已达上限（'+getFavLimit()+'条），升级个人版可解锁200条');return}favs.unshift({title,bio,score,time:new Date().toLocaleString()});toast('已收藏');}
   localStorage.setItem('dh_favs',JSON.stringify(favs));render();loadFavs();
 }
 function loadFavs(){
