@@ -4,6 +4,22 @@
  * Prompt 逻辑在此构建，前端不可见
  */
 
+/* ── 来源白名单：只允许自己的站点调用 ── */
+const ORIGIN_RULES = [
+  /^https:\/\/xhstitle\.pages\.dev$/,
+  /^https:\/\/[a-z0-9-]+\.xhstitle\.pages\.dev$/, // Pages 预览部署
+  /^http:\/\/localhost(:\d+)?$/,
+  /^http:\/\/127\.0\.0\.1(:\d+)?$/,
+];
+function allowedOrigin(request) {
+  const o = request.headers.get('Origin') || '';
+  if (o === 'null') return 'null'; // 本地 file:// 调试
+  return ORIGIN_RULES.some(r => r.test(o)) ? o : null;
+}
+
+/* ── 每 IP 每日请求上限（需绑定 KV，见 wrangler.toml）── */
+const DAILY_IP_LIMIT = 50;
+
 /* ── 语气指南 ── */
 const toneGuides = {
   casual: `用随意聊天语气写标题。句式要像真人在手机上打字：可以用不完整的句子、「哈」「诶」「啊」等语气词、自言自语式反问。禁止出现书面感强的词（如"深度解析""全方位""干货整理"）。标题读起来要像你在和闺蜜发微信，而不是在写公众号推文。`,
@@ -14,13 +30,8 @@ const toneGuides = {
   rec: `用真诚种草语气写标题。强调第一人称亲身体验，多用「我发现」「用了才知道」「没想到」等词。严格禁止广告腔（「绝绝子」「姐妹必入」「超级好用」「yyds」）。要让人觉得是朋友在按头推荐，而不是品牌方在打广告。`
 };
 
-/* ── 构建 System Prompt ── */
-function buildSys(tone) {
-  const guide = toneGuides[tone] || toneGuides.casual;
-  return `你是自媒体爆款真人感标题和简介专家。核心目标：让读者看不出是AI写的。
-Humanizer 铁律：
-1. ${guide}
-2. 用「是」「有」而不是「标志着」「象征着」「成为」「充当」——简单动词才是人类写法。
+/* ── Humanizer 铁律（生成与改写共用）── */
+const HUMANIZER_RULES = `2. 用「是」「有」而不是「标志着」「象征着」「成为」「充当」——简单动词才是人类写法。
 3. 禁止所有AI高频空洞词：赋能、抓手、底层逻辑、格局重塑、至关重要、全方位、多维度。
 4. 禁止夸张宣传腔：惊艳、震撼、前所未有、颠覆性、叹为观止。
 5. 禁止虚假范围句式：「从X到Y，从A到B」——人类不这么说话。
@@ -28,9 +39,30 @@ Humanizer 铁律：
 7. 禁止「值得注意的是」「综上所述」「毫无疑问」等填充短语。
 8. 不要 em-dash(——)，用逗号自然断句。不要文末总结展望。
 9. 加入具体细节：数字、价格、地点、品牌名——AI喜欢泛泛而谈，人类会说「花了38块」。
-10. 句式长短参差，不要每句都一样长。
+10. 句式长短参差，不要每句都一样长。`;
+
+/* ── 构建 System Prompt（生成模式）── */
+function buildSys(tone) {
+  const guide = toneGuides[tone] || toneGuides.casual;
+  return `你是自媒体爆款真人感标题和简介专家。核心目标：让读者看不出是AI写的。
+Humanizer 铁律：
+1. ${guide}
+${HUMANIZER_RULES}
 11. 标题严格15-30字。简介严格40-120字，2-4句分行写，emoji不超过3个，结尾不加话题标签。
 输出8条。需简介时每行「标题 | 简介」。不要编号和额外文字。`;
+}
+
+/* ── 构建 System Prompt（改写模式）── */
+function buildRewriteSys(tone, n) {
+  const guide = toneGuides[tone] || toneGuides.casual;
+  return `你是降AI味改写专家。用户给你一段TA自己写的标题或笔记文字，你把它改写得像真人随手写的。
+改写原则：
+1. 保留原文的全部意思和具体信息（数字、价格、地点、品牌名一个都不能丢）。
+2. 语气参考：${guide}
+改写时同样遵守 Humanizer 铁律：
+${HUMANIZER_RULES}
+11. 改写后的长度和原文接近，不要扩写、不要总结。
+输出 ${n} 个改写版本。版本之间用单独一行「###」分隔。不要编号、不要任何解释文字。`;
 }
 
 /* ── 构建 User Prompt ── */
@@ -51,15 +83,27 @@ function buildUser(topic, style, bio) {
   return base + (bio ? '输出自媒体标题和简介，每行「标题 | 2-3句话简介」' : '输出自媒体标题，每行一个');
 }
 
+function json(obj, status, origin) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': origin || 'null',
+    }
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const origin = allowedOrigin(request);
 
     // CORS 预检
     if (request.method === 'OPTIONS') {
+      if (!origin) return new Response(null, { status: 403 });
       return new Response(null, {
         headers: {
-          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Origin': origin,
           'Access-Control-Allow-Methods': 'POST, OPTIONS',
           'Access-Control-Allow-Headers': 'Content-Type',
           'Access-Control-Max-Age': '86400',
@@ -72,33 +116,49 @@ export default {
       return new Response('Not Found', { status: 404 });
     }
 
-    // 简易 IP 频率限制（跳过，无 KV）
-    // const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-    // const today = new Date().toISOString().slice(0, 10);
+    // 来源校验：拦掉 curl 直刷和第三方站点盗用
+    if (!origin) {
+      return json({ error: '请通过官网使用本服务' }, 403, null);
+    }
+
+    // 每 IP 每日频率限制（绑定 RATE_KV 后生效，未绑定则跳过）
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    if (env.RATE_KV) {
+      const key = `rl:${ip}:${new Date().toISOString().slice(0, 10)}`;
+      const used = parseInt(await env.RATE_KV.get(key) || '0', 10);
+      if (used >= DAILY_IP_LIMIT) {
+        return json({ error: '今日请求次数已达上限，明天再来吧' }, 429, origin);
+      }
+      ctx.waitUntil(env.RATE_KV.put(key, String(used + 1), { expirationTtl: 172800 }));
+    }
 
     // 解析前端请求 → 构建完整 prompt → 转发到 DeepSeek
     try {
-      const { topic, style, tone, bio } = await request.json();
+      const body = await request.json();
+      let messages, maxTokens;
 
-      if (!topic || !topic.trim()) {
-        return new Response(JSON.stringify({ error: '话题不能为空' }), {
-          status: 400,
-          headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }
-        });
+      if (body.mode === 'rewrite') {
+        /* ── 改写模式：笔记体检的「一键降AI味」── */
+        const text = (body.text || '').trim();
+        if (!text) return json({ error: '文本不能为空' }, 400, origin);
+        if (text.length > 600) return json({ error: '文本过长，最多600字' }, 400, origin);
+        const n = text.length > 60 ? 2 : 3;
+        messages = [
+          { role: 'system', content: buildRewriteSys(body.tone, n) },
+          { role: 'user', content: `改写这段文字：\n${text}` }
+        ];
+        maxTokens = 1500;
+      } else {
+        /* ── 生成模式 ── */
+        const topic = (body.topic || '').trim();
+        if (!topic) return json({ error: '话题不能为空' }, 400, origin);
+        if (topic.length > 200) return json({ error: '话题过长，最多150字' }, 400, origin);
+        messages = [
+          { role: 'system', content: buildSys(body.tone) },
+          { role: 'user', content: buildUser(topic, body.style, body.bio) }
+        ];
+        maxTokens = body.bio ? 1500 : 800;
       }
-
-      const systemPrompt = buildSys(tone);
-      const userPrompt = buildUser(topic, style, bio);
-
-      const deepseekBody = {
-        model: 'deepseek-v4-flash',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        temperature: 0.92,
-        max_tokens: bio ? 1500 : 800
-      };
 
       const resp = await fetch('https://api.deepseek.com/v1/chat/completions', {
         method: 'POST',
@@ -106,7 +166,12 @@ export default {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${env.DEEPSEEK_KEY}`,
         },
-        body: JSON.stringify(deepseekBody),
+        body: JSON.stringify({
+          model: 'deepseek-v4-flash',
+          messages,
+          temperature: 0.92,
+          max_tokens: maxTokens
+        }),
       });
 
       const data = await resp.json();
@@ -115,14 +180,11 @@ export default {
         status: resp.status,
         headers: {
           'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Origin': origin,
         }
       });
     } catch (e) {
-      return new Response(JSON.stringify({ error: '请求失败，请稍后重试' }), {
-        status: 502,
-        headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }
-      });
+      return json({ error: '请求失败，请稍后重试' }, 502, origin);
     }
   }
 };
