@@ -51,14 +51,17 @@ const HUMANIZER_RULES = `2. 用「是」「有」而不是「标志着」「象�
 10. 句式长短参差，不要每句都一样长。`;
 
 /* ── 构建 System Prompt（生成模式）── */
-function buildSys(tone) {
+function buildSys(tone, bio) {
   const guide = toneGuides[tone] || toneGuides.casual;
+  const outputRule = bio
+    ? `输出8条。每行严格一条，格式为「标题 | 简介」，标题和简介写在同一行、用「|」分隔，禁止把简介拆到下一行。不要编号和额外文字。`
+    : `输出8条。每行只有一个标题，只要标题、不要简介，禁止使用「|」符号。不要编号和额外文字。`;
   return `你是自媒体爆款真人感标题和简介专家。核心目标：让读者看不出是AI写的。
 Humanizer 铁律：
 1. ${guide}
 ${HUMANIZER_RULES}
 11. 标题严格15-30字。简介严格40-120字，2-4句分行写，emoji不超过3个，结尾不加话题标签。
-输出8条。需简介时每行「标题 | 简介」。不要编号和额外文字。`;
+${outputRule}`;
 }
 
 /* ── 构建 System Prompt（改写模式）── */
@@ -71,7 +74,7 @@ function buildRewriteSys(tone, n) {
 改写时同样遵守 Humanizer 铁律：
 ${HUMANIZER_RULES}
 11. 改写后的长度和原文接近，不要扩写、不要总结。
-输出 ${n} 个改写版本。版本之间用单独一行「###」分隔。不要编号、不要任何解释文字。`;
+输出 ${n} 个改写版本。版本之间用单独一行「###」分隔，分隔符前后不要加其他内容。不要编号、不要任何解释文字。`;
 }
 
 /* ── 构建 User Prompt ── */
@@ -153,10 +156,10 @@ export async function onRequestPost({ request, env, ctx }) {
       const topic = (body.topic || '').trim();
       if (!topic) return json({ error: '话题不能为空' }, 400, origin);
       if (topic.length > 200) return json({ error: '话题过长，最多150字' }, 400, origin);
-      messages = [
-        { role: 'system', content: buildSys(body.tone) },
-        { role: 'user', content: buildUser(topic, body.style, body.bio) }
-      ];
+        messages = [
+          { role: 'system', content: buildSys(body.tone, !!body.bio) },
+          { role: 'user', content: buildUser(topic, body.style, body.bio) }
+        ];
       maxTokens = body.bio ? 1500 : 800;
     }
 
