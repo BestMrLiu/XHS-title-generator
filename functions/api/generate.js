@@ -173,6 +173,7 @@ export async function onRequestPost({ request, env, ctx }) {
     const tokenParam = isMiMo ? 'max_completion_tokens' : 'max_tokens';
     const requestBody = { model, messages, temperature: 0.92 };
     requestBody[tokenParam] = maxTokens;
+    if (isMiMo) requestBody.thinking = { type: 'disabled' }; // 关闭思考模式：标题生成要快，思考会拖慢且挤占输出预算
 
     const resp = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
