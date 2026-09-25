@@ -468,7 +468,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const API='https://xhs-title-api.431450075.workers.dev/api/generate';
+const API='/api/generate';  // Pages Function，与页面同源（workers.dev 有 DNS 污染，已弃用）
 // API Key 由 Cloudflare Worker 环境变量管理，Prompt 在 Worker 端构建，前端不可见
 let activeStyle='all',titles=[],bioMode=true,activeTone='casual';
 
