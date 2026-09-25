@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://aiteamwebsitedemo.pages.dev/Dhdxs/title-generator/sitemap.xml
+Sitemap: https://ai-taste.pages.dev/sitemap.xml
