@@ -3,7 +3,10 @@
  * DeepSeek API 代理 + Prompt 引擎（从 worker.js 迁移，与页面同源部署）
  * 优点：挂在 ai-taste.pages.dev 同域下，国内直连可达（workers.dev 有 DNS 污染），
  *       同源请求无 CORS 限制，也不再依赖 workers.dev 域名。
- * 部署后在 Pages 项目 → 设置 → 环境变量 添加 DEEPSEEK_KEY=sk-xxx
+ * 部署后在 Pages 项目 → 设置 → 环境变量 添加：
+ *   LLM_API_KEY   模型 API 密钥（必填；兼容旧的 DEEPSEEK_KEY）
+ *   LLM_BASE_URL  OpenAI 兼容接口地址（选填，默认 DeepSeek）
+ *   LLM_MODEL     模型 ID（选填，默认 deepseek-v4-flash）
  * 可选：绑定 KV 命名空间 RATE_KV 启用每 IP 每日限流，未绑定则跳过。
  */
 
@@ -157,22 +160,28 @@ export async function onRequestPost({ request, env, ctx }) {
       maxTokens = body.bio ? 1500 : 800;
     }
 
-    if (!env.DEEPSEEK_KEY) {
-      return json({ error: '服务未配置（缺少 DEEPSEEK_KEY）' }, 500, origin);
+    if (!env.LLM_API_KEY && !env.DEEPSEEK_KEY) {
+      return json({ error: '服务未配置（缺少 LLM_API_KEY）' }, 500, origin);
     }
 
-    const resp = await fetch('https://api.deepseek.com/v1/chat/completions', {
+    // 模型可配置：默认 DeepSeek，可通过环境变量切换到任意 OpenAI 兼容接口（如小米 MiMo Token Plan）
+    const baseUrl = (env.LLM_BASE_URL || 'https://api.deepseek.com/v1').replace(/\/+$/, '');
+    const model = env.LLM_MODEL || 'deepseek-v4-flash';
+    const apiKey = env.LLM_API_KEY || env.DEEPSEEK_KEY;
+    // MiMo 要求 max_completion_tokens，DeepSeek 用 max_tokens
+    const isMiMo = /xiaomimimo\.com/.test(baseUrl) || /^mimo/.test(model);
+    const tokenParam = isMiMo ? 'max_completion_tokens' : 'max_tokens';
+    const requestBody = { model, messages, temperature: 0.92 };
+    requestBody[tokenParam] = maxTokens;
+
+    const resp = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${env.DEEPSEEK_KEY}`,
+        'Authorization': `Bearer ${apiKey}`,
+        'api-key': apiKey, // MiMo 兼容此头，DeepSeek 会忽略
       },
-      body: JSON.stringify({
-        model: 'deepseek-v4-flash',
-        messages,
-        temperature: 0.92,
-        max_tokens: maxTokens
-      }),
+      body: JSON.stringify(requestBody),
     });
 
     const data = await resp.json();
